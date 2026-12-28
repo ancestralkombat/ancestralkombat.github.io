@@ -199,6 +199,11 @@ const acerca = (po, na, eje, max, st, k) => { // deja el codo o la rodilla a no 
   const an = Math.acos(Math.max(-1, Math.min(1, u1.dot(u2)))); let q = an <= max * .6 ? an : max * .6 + max * .4 * (1 - Math.exp(-(an - max * .6) / (max * .4))); if (an > 2.5) q *= Math.max(0, (3.14159 - an) / .6416); u3.crossVectors(u2, u1); if (u3.dot(eje) < 0) q = -q;
   if (st) { const v = st[k]; q = st[k] = v == null || st.d <= 0 ? q : v + (q - v) * (1 - Math.exp(-st.d * 30)); } u3.crossVectors(eje, u2); return po.copy(u2).multiplyScalar(Math.cos(q)).addScaledVector(u3, Math.sin(q));
 };
+// el cuello gira hasta donde gira un cuello: la cabeza busca al rival, pero en vueltas y volteretas se va con el pecho y nunca da un tirón
+const qr = new Q(), qi = new Q(), CU = 1.16, cuello = (q, pe, st) => {
+  qr.copy(pe).invert().multiply(q); if (qr.w < 0) qr.set(-qr.x, -qr.y, -qr.z, -qr.w); const an = 2 * Math.acos(Math.min(1, qr.w)); let k = an <= CU * .7 ? an : CU * .7 + CU * .3 * (1 - Math.exp(-(an - CU * .7) / (CU * .3))); if (an > 2.3) k *= Math.max(0, (3.14159 - an) / .8416); if (an > 1e-4) qr.slerp(qi.identity(), 1 - k / an);
+  if (!st.cu) st.cu = new Q().copy(qr); else if (st.d <= 0) st.cu.copy(qr); else { const f = st.cu.angleTo(qr); if (f > 1e-5) st.cu.slerp(qr, Math.min(1 - Math.exp(-st.d * 34), st.d * 15 / f)); } return q.copy(pe).multiply(st.cu);
+};
 // INERCIA: cada parte del cuerpo sigue a su pose con un resorte propio. La cadera manda, el torso y la cabeza llegan un pelo después, los puños se pasan un poquito y vuelven
 const RES = {}; { const g = (ks, f, ze, r) => { for (const k of ks) for (let i = 0; i < CAMPOS[k]; i++) { const w = 2 * Math.PI * f; RES[OFF[k] + i] = [2 * ze / w, 1 / (w * w), r * ze / w]; } };
   g(['cad'], 12, .9, 1.95); g(['cadR'], 13, .9, 2); g(['lom', 'pec'], 9, .74, 1.7); g(['cab'], 8, .8, 1.7); g(['mI', 'mD'], 13, .68, 1.95); g(['gI', 'gD'], 12, .8, 1.6); g(['cI', 'cD'], 8, 1, 1); g(['pI', 'pD'], 16, .9, 2); g(['rI', 'rD'], 16, 1, 1.9); g(['kI', 'kD'], 14, 1, 1.6); }
@@ -229,7 +234,7 @@ export class Animador {
     const st = this.st || (this.st = { d: 0 }), e = this.espejo, h = this.f.h, g = this.g, w = this.w || (this.w = { q: new Q(), t: new V3(), po: new V3() }), v = this.v;
     g.cadera.q.copy(this.giro('cadR', q1, e)); this.get('cad', g.cadera.p, e); h.cadera.position.copy(g.cadera.p); h.cadera.quaternion.copy(q1);
     this.hueso('lomo', 'cadera', w.q.copy(g.cadera.q).multiply(this.giro('lom', q3, e))); this.hueso('pecho', 'lomo', w.q.copy(g.lomo.q).multiply(this.giro('pec', q3, e)));
-    this.giro('cab', q3, e); if (this.mira) q3.premultiply(this.mira); const qc = this.qc || (this.qc = new Q()); qc.copy(q3); this.hueso('cuello', 'pecho', w.q.copy(g.pecho.q).slerp(qc, .5)); this.hueso('cabeza', 'cuello', qc);
+    this.giro('cab', q3, e); if (this.mira) q3.premultiply(this.mira); const qc = this.qc || (this.qc = new Q()); cuello(qc.copy(q3), g.pecho.q, st); this.hueso('cuello', 'pecho', w.q.copy(g.pecho.q).slerp(qc, .5)); this.hueso('cabeza', 'cuello', qc);
     for (const s of 'LR') {
       const src = (s === 'L') === (e > 0) ? 'I' : 'D', sg = s === 'L' ? 1 : -1, M = this.get('m' + src, w.t, e), po = this.get('c' + src, w.po, e);
       // la mano nunca va detrás del cuerpo ni se mete en el torso

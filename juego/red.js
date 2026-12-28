@@ -2,7 +2,7 @@
 import { SITIO } from './version.js';
 import { Sincro } from './duelo.js';
 const SB = 'https://ojuujfnvxxqivkbzscgc.supabase.co', LLAVE = 'sb_publishable_Elusafh2smQ6NuQuDtUdDQ__ZHnmBmo'; // llave pública: sola no da permiso para nada
-const GUARDO = ['mon', 'tiene', 'yo', 'gano', 'pre', 'mis', 'cofG', 'seg']; // lo que viaja con la cuenta
+const GUARDO = ['mon', 'tiene', 'yo', 'gano', 'pre', 'mis', 'cofG', 'seg', 'tor', 'torM', 'torD', 'torI']; // lo que viaja con la cuenta
 export const ERR = { apodo: 'El apodo lleva de 3 a 14 letras o números, sin espacios.', clave: 'La contraseña necesita al menos 8 letras o números.', correo: 'Revisa el correo.', apodo_usado: 'Ese apodo ya lo tiene otra persona.', correo_usado: 'Ya hay una cuenta con ese correo.', no: 'El apodo o la contraseña no son correctos.', espera: 'Demasiados intentos. Espera unos minutos.', red: 'No hay conexión. Revisa tu internet.', fallo: 'No se pudo. Prueba otra vez.' };
 export class Red {
   constructor(G, conf, guarda) { this.G = G; this.conf = conf; this.guarda = guarda; this.activa = !!(SITIO || window.KombatApp || window.KombatPC || window.KombatPrueba); this.dentro = !!(this.activa && conf.cta); this.sb = null; }

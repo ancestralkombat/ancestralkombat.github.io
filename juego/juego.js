@@ -3,6 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import { cargaMalla, olvida, Figura, LUZ } from './personaje.js';
 import { Animador, Tela, TELAS } from './anima.js';
 import './estilos.js';
+import { Torre } from './torre.js';
 import { creaEscenario, AMB } from './escenario.js';
 import { Efectos, Estela } from './efectos.js';
 import { Sonido, FRASES } from './sonido.js';
@@ -12,7 +13,7 @@ import { Interfaz } from './interfaz.js';
 import { EV, EST, PRO } from './brillos.js';
 import { creaTienda } from './tienda.js';
 import { Pagos, PROD } from './pagos.js';
-import { VERSION, SITIO, revisa, abrePagina, enWeb } from './version.js';
+import { VERSION, SITIO, revisa, abrePagina, enWeb, dosJuegos, ABRE_APP } from './version.js';
 import { Red } from './red.js';
 import { Premios, RACHA, BONO } from './premios.js';
 
@@ -89,14 +90,15 @@ const rend = (() => { try { return new THREE.WebGLRenderer({ canvas: lienzo, ant
 lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); G.perdido = true; if (G.modo === 'pelea' && !G.enPausa && !(G.op && G.op.red)) G.pausa(true); ui.aparte(true); }); lienzo.addEventListener('webglcontextrestored', () => { G.perdido = false; ui.aparte(false); mide(); });
 const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .08, 220); const luz = new THREE.DirectionalLight(0xffffff, 1); luz.position.set(-2.6, 6.5, 3.2); luz.castShadow = true; luz.shadow.bias = -.002; Object.assign(luz.shadow.camera, { left: -6.4, right: 6.4, top: 5, bottom: -4, near: .5, far: 16 }); esc.add(luz);
 red = G.red = new Red(G, conf, guarda);
-const son = G.son = new Sonido(), ctl = G.ctl = new Controles(), ui = G.ui = new Interfaz(G); if (conf.teclas) ctl.teclas = { ...ctl.teclas, ...conf.teclas }; ctl.vib = conf.vib; son.ajusta(conf);
+const son = G.son = new Sonido(), ctl = G.ctl = new Controles(), ui = G.ui = new Interfaz(G); if (conf.teclas) ctl.teclas = { ...ctl.teclas, ...conf.teclas }; ctl.vib = conf.vib; ctl.mapas = conf.mandos || {}; ctl.zona = conf.zona || .42; son.ajusta(conf);
 let E, E0, fx, dpr = 1, nivel = 1; const F = {};
 
 // ---------- tamaño y calidad
 function mide() {
   const g = conf.girar && innerHeight > innerWidth; app.classList.toggle('girado', g); G.girado = g; const w = g ? innerHeight : innerWidth, h = g ? innerWidth : innerHeight; app.style.width = w + 'px'; app.style.height = h + 'px'; G.W = w; G.H = h; G.asp = w / h; app.classList.toggle('vertical', G.asp < .85); app.classList.toggle('bajo', h < 480); app.style.setProperty('--w', w + 'px'); app.style.setProperty('--h', h + 'px'); app.style.setProperty('--u', cl(Math.min(w / 1000, h / 560), h < 480 ? .54 : .62, 1.7)); rend.setPixelRatio(dpr); rend.setSize(w, h, false); cam.aspect = G.asp; cam.updateProjectionMatrix(); ui.mide && ui.mide();
 }
-export function calidad(q = conf.cal) { nivel = q === 'baja' ? 0 : q === 'media' ? 1 : q === 'alta' ? 2 : movil ? 1 : 2; const m = window.devicePixelRatio || 1; G.dprMax = Math.min(m, [1.25, 2, 2][nivel]); dpr = G.dprMax; AU = { paso: 0, n: -90, s: 0, base: 0 }; detalle(nivel); mide(); }
+const CONSOLA = /Xbox|PlayStation|Nintendo/i.test(navigator.userAgent); // las consolas dan poca memoria al navegador: nunca más de 1080p
+export function calidad(q = conf.cal) { nivel = q === 'baja' ? 0 : q === 'media' ? 1 : q === 'alta' ? 2 : movil || CONSOLA ? 1 : 2; const m = window.devicePixelRatio || 1; G.dprMax = Math.min(m, [1.25, 2, 2][nivel], CONSOLA ? Math.max(.6, 1920 / Math.max(innerWidth, innerHeight)) : 9); dpr = G.dprMax; AU = { paso: 0, n: -90, s: 0, base: 0 }; detalle(nivel); mide(); }
 const aDet = (e, n) => { e.piso.visible = n > 0; e.rayos.forEach(r => r.visible = n > 0); e.detalle(n); };
 function detalle(n) { G.det = n; const so = n > 0; if (rend.shadowMap.enabled !== so) { rend.shadowMap.enabled = so; esc.traverse(o => { if (o.material && o.receiveShadow) o.material.needsUpdate = true; }); } const s = n > 1 ? 2048 : 1024; if (luz.shadow.mapSize.x !== s) { luz.shadow.mapSize.set(s, s); luz.shadow.map && luz.shadow.map.dispose(); luz.shadow.map = null; } if (E) aDet(E, n); if (fx) fx.cant = [.5, .8, 1][n]; }
 // automática: si va lento prueba con menos píxeles; si eso no ayuda, los devuelve y quita adornos. Nunca deja la imagen borrosa sin motivo
@@ -182,19 +184,19 @@ G.pelea = async o => { // o: yo, rival, dif, historia
   for (const n in F) F[n].es && F[n].es.limpia();
   const T = ++turno; G.op = o; G.modo = 'intro'; ui.ve(null); ui.hud(false); ui.cine(true); ctl.menu = menuCine; son.musica(null); ui.espera(true); try { await Promise.all([listoSon, G.trae(o.yo), G.trae(o.rival), G.ponRing(o.ring || 0)]); } catch (e) { ui.espera(false); if (T === turno) { ui.cine(false); G.irInicio(); ui.aviso('Revisa tu conexión', 'chico'); } return; } ui.espera(false); if (T !== turno) return;
   const D = R.DIF[o.dif]; const a = F[o.yo]; let b = F[o.rival]; G.yoI = o.red ? o.red.lado : 0; if (F.gemelo) { F.gemelo.suelta(); delete F.gemelo; } if (o.yo === o.rival) { b = F.gemelo = new Vista(o.rival, await cargaMalla(o.rival, null, movil ? '_m' : '')); b.f.u.aura.value.set(PJ[b.id].aura); b.f.u.brillo.value = .62; if (T !== turno) return; } // los dos eligieron al mismo: el de la derecha sale más oscuro
-  G.v = [a, b]; a.lado = 'izq'; b.lado = 'der'; G.bot = new R.Bot(o.dif); G.S = nuevaS(o); G.S.fase = 'espera'; for (const n in F) { const v = F[n]; v.ver(v === a || v === b); v.frente = null; v.aura = 0; v.voz = null; v.z = 0; v.y = 0; } a.x = -1.15; b.x = 1.15; a.mira(1, true); b.mira(-1, true); a.a.pon(PJ[a.id].pie, 0, 0); b.a.pon(PJ[b.id].pie, 0, 0); a.salta(); b.salta(); E.ponAnimo(o.historia ? 1 : 0, !o.historia); ui.pelea(o); son.toca('publico', .5);
+  G.v = [a, b]; a.lado = 'izq'; b.lado = 'der'; G.bot = new R.Bot(o.D || o.dif); G.S = nuevaS(o); G.S.fase = 'espera'; for (const n in F) { const v = F[n]; v.ver(v === a || v === b); v.frente = null; v.aura = 0; v.voz = null; v.z = 0; v.y = 0; } a.x = -1.15; b.x = 1.15; a.mira(1, true); b.mira(-1, true); a.a.pon(PJ[a.id].pie, 0, 0); b.a.pon(PJ[b.id].pie, 0, 0); a.salta(); b.salta(); E.ponAnimo(o.historia ? 1 : 0, !o.historia); ui.pelea(o); son.toca('publico', .5);
   // cara a cara
   a.f.cara.meta = 'serio'; b.f.cara.meta = 'burla'; a.a.pon(PJ[a.id].hab, a.id === 'kaito' ? .4 : 1.2, .2); plano(a, { ang: 20, dist: 1.6, desl: .12, lado: .10 }); await saltable(espera(.45)); if (T !== turno) return; a.f.cara.meta = 'firme'; await dice(a, azar(FRASES[a.id].reto)); if (T !== turno) return;
   a.a.pon(PJ[a.id].pie, 0, .3); b.a.pon(PJ[b.id].hab, b.id === 'kaito' ? .4 : 1, .2); plano(b, { ang: 20, dist: 1.7, desl: .12, lado: -.10 }); await espera(.25); if (T !== turno) return; b.f.cara.meta = 'retador'; await dice(b, o.historia ? FRASES.zeron.piso16[0] : azar(FRASES[b.id].resp)); if (T !== turno) return;
   ui.frase(null); ui.cine(false); if (o.red) return arrancaRed(o, T); G.empieza();
 };
-const nuevaS = o => o.red ? R.nueva(o.yo, o.rival) : R.nueva(o.yo, o.rival, { pb: R.DIF[o.dif].dmg, vb: o.historia ? 125 : 100 });
+const nuevaS = o => o.red ? R.nueva(o.yo, o.rival) : R.nueva(o.yo, o.rival, { pb: (o.D || R.DIF[o.dif]).dmg, vb: o.vb || 100 });
 // en línea: los dos cargan, se avisan y arrancan en el mismo cuadro
 async function arrancaRed(o, T) { G.modo = 'intro'; ctl.menu = null; ui.espera('Esperando al rival…'); const ok = await o.red.prepara(); ui.espera(false); if (T !== turno || !ok) return; o.red.alCaer = p => cayo(o, p); G.empieza(); ctl.bits(); o.red.empieza(G.S); if (o.red.caido) cayo(o, o.red.caido); }
 function cayo(o) { if (G.op !== o || !G.S || G.modo === 'final' || G.modo === 'menu') return; ui.ve(null); ui.aviso('Tu rival se fue', 'grande'); G.S.fase = 'ko'; G.S.f[G.yoI].gan = Math.max(1, G.S.f[G.yoI].gan); o.red.acaba(true); finPelea(G.yoI); }
 G.peleaRed = d => { const s = d.sala; d.alCambiar = null; d.alCaer = p => { if (G.op && G.op.red === d && G.modo !== 'pelea') { ui.espera(false); G.irInicio(); ui.aviso('Tu rival se fue', 'chico'); } }; G.pelea({ yo: s.d.pj, rival: s.i.pj, dif: 'Normal', red: d, ring: [...String(s.id)].reduce((a, b) => (a * 31 + b.charCodeAt(0)) % 9973, 7) % 6, nom: [s.d.apodo, s.i.apodo] }); };
 G.empieza = () => { const [a, b] = G.v; for (const v of [a, b]) { v.a.pon('quieto', 0, .25); v.f.cara.meta = 'firme'; v.clave = ''; } C.modo = camPelea; camPelea(0); C.p.copy(C.tp); C.p.z += 1.6; C.o.copy(C.to); C.k = 5; G.modo = 'pelea'; G.S.fase = 'ronda'; G.S.ft = 0; G.ac = 0; G.esc = 1; G.len = 0; G.ant = null; ui.hud(true); son.musica('m_pelea'); ctl.menu = menuPelea; ctl.t = 0; ctl.lat = 0; };
-G.revancha = async () => { ui.ve(null); const o = G.op, T = ++turno; if (o.red) o.red.siguiente(); G.S = nuevaS(o); G.bot = new R.Bot(o.dif); app.classList.remove('superf'); G.v.forEach(v => { v.ver(true); v.frente = null; v.aura = 0; v.y = 0; v.voz = null; }); ui.pelea(o); ui.cine(false); if (o.red) return arrancaRed(o, T); G.empieza(); };
+G.revancha = async () => { ui.ve(null); const o = G.op, T = ++turno; if (o.red) o.red.siguiente(); G.S = nuevaS(o); G.bot = new R.Bot(o.D || o.dif); app.classList.remove('superf'); G.v.forEach(v => { v.ver(true); v.frente = null; v.aura = 0; v.y = 0; v.voz = null; }); ui.pelea(o); ui.cine(false); if (o.red) return arrancaRed(o, T); G.empieza(); };
 G.pausa = p => { if (!G.S || (G.modo !== 'pelea' && p)) return; if (G.op.red) { if (p) { ui.ve('pausa'); ctl.menu = ui.nav; } else { ui.ve(null); ctl.menu = menuPelea; } return; } G.enPausa = p; son.fondo(p); if (p) { ui.ve('pausa'); ctl.menu = ui.nav; } else { ui.ve(null); ctl.menu = menuPelea; } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.modo === 'pelea' && !G.enPausa && !(G.op && G.op.red)) G.pausa(true); son.x && son.x.suspend().catch(() => {}); } else son.despierta(); });
 
@@ -266,10 +268,19 @@ async function finPelea(g) {
 }
 
 // ---------- modo historia: aparece el jefe final
+const TO = G.torre = new Torre(conf, guarda);
+G.irTorre = sube => { turno++; G.cierraT(); app.classList.remove('superf'); G.S = null; G.modo = 'menu'; ctl.menu = ui.nav; ui.hud(false); ui.cine(false); ui.frase(null); son.musica('m_inicio'); C.rol = 0; for (const n in F) { F[n].a.fijo = null; F[n].a.vel = 1; F[n].voz = null; F[n].es && F[n].es.limpia(); } if (F.gemelo) { F.gemelo.ver(false); F.gemelo.suelta(); delete F.gemelo; } G.op = null; ui.torre(sube); };
+// el rival de un piso, de pie en su ring, al lado de la torre
+G.verPiso = async n => {
+  const T = G.viendo = {}, id = TO.rival(n, ui.el.yo), p = PJ[id], J = !!p.jefe; C.modo = () => { const q = G.asp < .85, t = Math.sin(C.t * .4) * .14, x = q ? 0 : -.50 * G.asp / 2, gr = J ? .16 : 0; C.tp.set(x + t, 1.24 + gr, q ? 7.4 + gr * 6 : 4.9 + gr * 2.4); C.to.set(x, q ? -.55 : .83 + gr * .6, 0); C.tf = q ? 42 : 30; C.k = 6; };
+  for (const k in F) if (k !== id) F[k].ver(false); try { await Promise.all([G.ponRing(TO.ring(n)), G.trae(id)]); } catch (e) { if (G.viendo === T && ui.act === 'torre') ui.aviso('Revisa tu conexión', 'chico'); return; } if (G.viendo !== T || ui.act !== 'torre') return;
+  for (const k in F) F[k].ver(k === id); const v = F[id]; v.x = v.z = v.y = 0; v.aura = 0; v.mira(1, false); v.frente = -.12; v.a.fijo = null; v.a.vel = 1; v.a.pon(p.sel, 0, .2); v.f.cara.meta = 'retador'; v.salta(); E.ponAnimo(J ? 1 : 0); G.enVista = null;
+};
 G.historia = async () => {
+  if (conf.torI) return G.irTorre(); conf.torI = 1; guarda(); // la presentación de Zeron sale una sola vez
   const T = ++turno; ui.ve(null); ui.cine(true); ctl.menu = menuCine; G.modo = 'intro'; son.musica(null); const z = F.zeron; for (const n in F) F[n].ver(false); C.modo = () => { const t = C.t - t0; C.tp.set(0, 2.2 + t * .1, 12 - t * .5); C.to.set(0, 2.4, -6); C.tf = G.asp < .85 ? 52 : 36; C.k = t < .02 ? 99 : 3; }; const t0 = C.t; C.modo(); pon(C.tp, C.to, C.tf); son.toca('gong', .8, .8); E.ponAnimo(1); ui.espera(true); try { await G.ponRing(2); } catch (e) { } ui.espera(false); if (T !== turno) return; E.ponAnimo(1); await listoSon; await saltable(espera(1.9)); if (T !== turno) return;
   z.x = 0; z.z = -.6; z.y = 1.6; z.frente = 0; z.giro = 0; z.d = 1; z.a.espejo = 1; z.a.pon('flota', .3, 0); z.salta(); z.f.cara.meta = 'serio'; fx.pon({ k: 'vacio', x: 0, y: 2.5, z: -1, s: .2, s1: 4.4, l: 1.5, vr: 2, c: '#ff8fd0', c1: MAG, ad: 0, en: .2, fi: .7 }); fx.pon({ k: 'aro', x: 0, y: 2.5, z: -.9, s: .5, s1: 9, l: .9, c: '#fff', c1: MAG }); son.toca('vacio', 1); C.tem = .8; z.ver(true); z.aura = .5; G.baja = z; await saltable(espera(1.7)); G.baja = null; z.y = 0; if (T !== turno) return; son.toca('cae', .6); fx.onda(0, .04, 5, MAG, .6); fx.polvo(0, 12, 1.4); z.aura = 0; z.a.pon('jefeH', .3, .3); z.lado = 'izq';
-  const H = FRASES.zeron.historia; plano(z, { ang: 18, dist: 2.25, alto: -.1, mira: .04, desl: .16 }); z.f.cara.meta = 'burla'; await dice(z, H[0]); if (T !== turno) return; plano(z, { ang: -32, dist: 1.75, mira: .04, desl: .10, lado: .06 }); z.f.cara.meta = 'serio'; await dice(z, H[1]); if (T !== turno) return; plano(z, { ang: 8, dist: 1.4, mira: .02, desl: .14 }); z.f.cara.meta = 'retador'; await dice(z, H[2], { cola: .8 }); if (T !== turno) return; ui.frase(null); ui.cine(false); z.a.pon('jefe', 0, .4); C.modo = () => { const p = G.asp < .85; C.tp.set(p ? 0 : -1.15, 1.35, p ? 6.4 : 4.7); C.to.set(p ? 0 : -1.15, p ? .3 : 1.1, 0); C.tf = p ? 42 : 33; C.k = 3; }; G.modo = 'menu'; ctl.menu = ui.nav; son.musica('m_inicio'); ui.torre();
+  const H = FRASES.zeron.historia; plano(z, { ang: 18, dist: 2.25, alto: -.1, mira: .04, desl: .16 }); z.f.cara.meta = 'burla'; await dice(z, H[0]); if (T !== turno) return; plano(z, { ang: -32, dist: 1.75, mira: .04, desl: .10, lado: .06 }); z.f.cara.meta = 'serio'; await dice(z, H[1]); if (T !== turno) return; plano(z, { ang: 8, dist: 1.4, mira: .02, desl: .14 }); z.f.cara.meta = 'retador'; await dice(z, H[2], { cola: .8 }); if (T !== turno) return; G.irTorre();
 };
 
 // ---------- la tienda: puertas que se abren, dos vendedores y el cofre
@@ -381,7 +392,8 @@ G.arranca = async () => {
 // ¿salió una versión nueva? Si es obligatoria, el inicio se cambia por el aviso y no se puede seguir sin actualizar
 let vista = 0; G.version = VERSION; G.abrePagina = abrePagina; G.enWeb = enWeb;
 G.busca = async () => { if (!SITIO || performance.now() - vista < 3e5 && vista) return; vista = performance.now(); const n = await revisa(); if (!n) return; if (G.nueva && G.nueva.v === n.v && G.nueva.debe === n.debe) return; G.nueva = n; if (ui.act === 'inicio') ui.ve('inicio'); };
-G.busca(); document.addEventListener('visibilitychange', () => { if (!document.hidden) G.busca(); });
+G.abreApp = () => { location.href = ABRE_APP; }; const cuenta2 = async () => { const d = await dosJuegos(); if (d === (G.sobra || '')) return; G.sobra = d; if (ui.act === 'inicio' || ui.act === 'nueva') ui.ve('inicio'); }; cuenta2();
+G.busca(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { G.busca(); cuenta2(); } });
 if (SITIO && enWeb() && navigator.serviceWorker && location.href.startsWith(SITIO)) navigator.serviceWorker.register(SITIO + 'sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone) setTimeout(() => r.active && r.active.postMessage('todo'), 9000); }).catch(() => {}); // instalado: baja el resto de luchadores para jugar sin internet
 G.arranca();
 window.K = G; G.C = C; G.rend = rend; G.info = () => ({ dpr, med, ...rend.info.render });
