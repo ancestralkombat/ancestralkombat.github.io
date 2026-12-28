@@ -1,4 +1,4 @@
-// ANCESTRAL KOMBAT: une dibujo, reglas, controles y pantallas
+// ANCESTRAL CLASH: une dibujo, reglas, controles y pantallas
 import * as THREE from './lib/three.module.min.js';
 import { cargaMalla, olvida, Figura, LUZ } from './personaje.js';
 import { Animador, Tela, TELAS } from './anima.js';

@@ -1,4 +1,4 @@
-// ANCESTRAL KOMBAT: pelea en línea. Los dos teléfonos corren la misma pelea y solo se mandan botones.
+// ANCESTRAL CLASH: pelea en línea. Los dos teléfonos corren la misma pelea y solo se mandan botones.
 // Si un botón del rival llega tarde, se vuelve atrás unos cuadros y se repite con el botón correcto: por eso responde rápido aunque la conexión sea regular
 import * as R from './reglas.js';
 const FLUJO = /^(ronda|pelea|ko|tiempo|fin)$/, ATRAS = 12, GUARDA = 40; // cuántos cuadros se puede adelantar sin noticias del rival

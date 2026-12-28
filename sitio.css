@@ -15,7 +15,7 @@ section{padding:clamp(44px,7vw,88px) max(18px,calc(50vw - 600px))}
 .logo{display:grid;justify-items:center;margin-top:clamp(26px,5svh,56px);filter:drop-shadow(0 7px 0 #0006);z-index:3;position:relative}
 .logo i{font-style:normal;font-size:clamp(26px,5.4vw,54px);letter-spacing:.05em;padding:.1em .6em .2em;color:var(--papel);background:linear-gradient(90deg,#d8402f,#8d2027);clip-path:polygon(3% 0,100% 0,97% 50%,100% 100%,3% 100%,0 50%);margin-bottom:-.12em;z-index:1}
 .logo b{position:relative;font-weight:400;font-size:clamp(82px,17vw,176px);line-height:.95;-webkit-text-stroke:clamp(12px,2vw,22px) #1b0d24;paint-order:stroke fill;color:#ffd36a}
-.logo b::after{content:'Kombat';position:absolute;inset:0;-webkit-text-stroke:0;background:linear-gradient(#fff8e2 20%,#ffd36a 52%,#e8822a 56%,#c9352b 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo b::after{content:'Clash';position:absolute;inset:0;-webkit-text-stroke:0;background:linear-gradient(#fff8e2 20%,#ffd36a 52%,#e8822a 56%,#c9352b 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{margin:14px 18px 0;text-align:center;font-size:clamp(19px,2.3vw,25px);line-height:1.25;color:#fff;text-shadow:0 2px 0 #3a1220,0 0 16px #3a1220;z-index:3;text-wrap:balance}
 .ir{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 16px 0;z-index:4}
 .k,.z{position:absolute;bottom:-3%;z-index:1;filter:drop-shadow(0 12px 14px #2208)}.k{height:min(62%,540px);right:calc(50% + 15vw);animation:k 3.4s ease-in-out infinite}.z{height:min(72%,620px);left:calc(50% + 17vw);animation:k 3.4s -1.7s ease-in-out infinite}@keyframes k{50%{translate:0 -10px}}

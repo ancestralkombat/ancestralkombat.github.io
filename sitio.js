@@ -1,4 +1,4 @@
-// ANCESTRAL KOMBAT: lo que se mueve en la página. Lo de cada versión llega de version.json
+// ANCESTRAL CLASH: lo que se mueve en la página. Lo de cada versión llega de version.json
 const APORTE = "https://www.paypal.com/donate/?business=K439CNX89EMGU&no_recurring=1&item_name=Ancestral+Kombat&currency_code=USD&locale.x=es_XC", SB = 'https://ojuujfnvxxqivkbzscgc.supabase.co', LLAVE = 'sb_publishable_Elusafh2smQ6NuQuDtUdDQ__ZHnmBmo'; // llave pública: sola no da permiso para nada
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], mil = n => Number(n || 0).toLocaleString('en-US'), u = navigator.userAgent;
 const txt = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

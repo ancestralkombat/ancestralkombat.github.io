@@ -1,4 +1,4 @@
-// ANCESTRAL KOMBAT: lo que se gana jugando. Racha de 7 días y tres misiones que cambian cada día
+// ANCESTRAL CLASH: lo que se gana jugando. Racha de 7 días y tres misiones que cambian cada día
 export const RACHA = [100, 150, 200, 250, 300, 400, 'cofre'];
 const MIS = { gana: ['Gana 3 peleas', 3, 120], gana1: ['Gana 1 pelea en Difícil o Pesadilla', 1, 120], golpes: ['Conecta 60 golpes', 60, 80], poder: ['Conecta 12 poderes', 12, 90], super: ['Conecta 2 súper', 2, 100], combo: ['Haz un combo de 7 golpes', 7, 100], dano: ['Quita 500 de vida en total', 500, 80], rounds: ['Gana 5 rounds', 5, 100], pelea: ['Juega 4 peleas', 4, 80], bloqueo: ['Bloquea 15 golpes', 15, 80] }, L = Object.keys(MIS), TODO = 150;
 export const hoy = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

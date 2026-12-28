@@ -1,4 +1,4 @@
-// ANCESTRAL KOMBAT: compras con dinero real. Hay dos cajas: la del teléfono (Google Play, si la app viene de esa tienda) y PayPal (página, app y programa).
+// ANCESTRAL CLASH: compras con dinero real. Hay dos cajas: la del teléfono (Google Play, si la app viene de esa tienda) y PayPal (página, app y programa).
 // El precio y lo que se entrega los decide el servidor; aquí solo se muestra y se recibe. Sin cuenta o sin caja abierta, no se vende nada.
 // Google Play: window.KombatPagos con productos(json), comprar(id), consumir(token), confirmar(token), restaurar(). Contesta en window.kombatPago(json)
 export const PROD = { // lo que se enseña si todavía no contesta el servidor

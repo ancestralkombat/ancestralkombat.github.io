@@ -1,7 +1,7 @@
 {
  "id": "https://ancestralkombat.github.io/",
- "name": "Ancestral Kombat",
- "short_name": "Ancestral Kombat",
+ "name": "Ancestral Clash",
+ "short_name": "Ancestral Clash",
  "description": "Peleas 1 contra 1 estilo anime con 50 luchadores.",
  "lang": "es",
  "start_url": "juego/",
@@ -15,17 +15,17 @@
  ],
  "icons": [
   {
-   "src": "icono-192.png",
+   "src": "icono-192.png?v=2",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "icono-512.png",
+   "src": "icono-512.png?v=2",
    "sizes": "512x512",
    "type": "image/png"
   },
   {
-   "src": "icono-lleno.png",
+   "src": "icono-lleno.png?v=2",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

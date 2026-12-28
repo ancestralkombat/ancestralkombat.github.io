@@ -1,4 +1,4 @@
-// ANCESTRAL KOMBAT: cuenta, clasificación, salas y conexión entre dos jugadores
+// ANCESTRAL CLASH: cuenta, clasificación, salas y conexión entre dos jugadores
 import { SITIO } from './version.js';
 import { Sincro } from './duelo.js';
 const SB = 'https://ojuujfnvxxqivkbzscgc.supabase.co', LLAVE = 'sb_publishable_Elusafh2smQ6NuQuDtUdDQ__ZHnmBmo'; // llave pública: sola no da permiso para nada
