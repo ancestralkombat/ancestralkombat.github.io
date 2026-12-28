@@ -1,5 +1,5 @@
 // ANCESTRAL KOMBAT: lo que se mueve en la página. Lo de cada versión llega de version.json
-const APORTE = "", SB = 'https://ojuujfnvxxqivkbzscgc.supabase.co', LLAVE = 'sb_publishable_Elusafh2smQ6NuQuDtUdDQ__ZHnmBmo'; // llave pública: sola no da permiso para nada
+const APORTE = "https://www.paypal.com/donate/?business=K439CNX89EMGU&no_recurring=1&item_name=Ancestral+Kombat&currency_code=USD&locale.x=es_XC", SB = 'https://ojuujfnvxxqivkbzscgc.supabase.co', LLAVE = 'sb_publishable_Elusafh2smQ6NuQuDtUdDQ__ZHnmBmo'; // llave pública: sola no da permiso para nada
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], mil = n => Number(n || 0).toLocaleString('en-US'), u = navigator.userAgent;
 const txt = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let L = null; const luch = async () => L = L || await (await fetch('luchadores.json')).json();
@@ -14,7 +14,7 @@ fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json())
 let pide = null; addEventListener('beforeinstallprompt', e => { if (!$('[data-instala]')) return; e.preventDefault(); pide = e; $$('[data-instala]').forEach(b => b.hidden = false); });
 addEventListener('appinstalled', () => $$('[data-instala]').forEach(b => { b.textContent = 'Ya está instalado'; b.disabled = true; }));
 $$('[data-instala]').forEach(b => b.onclick = async () => { if (pide) { pide.prompt(); await pide.userChoice; pide = null; } });
-if (APORTE && $('#aporte')) { const b = $('#aporte'); b.href = APORTE; b.removeAttribute('aria-disabled'); b.textContent = 'Dar un aporte'; }
+if (APORTE && $('#aporte')) { const b = $('#aporte'); b.href = APORTE; b.removeAttribute('aria-disabled'); b.textContent = 'Dar un aporte'; b.target = '_blank'; b.rel = 'noopener'; }
 
 // ---- luchadores
 if ($('#todos')) luch().then(l => $('#todos').innerHTML = l.map(x => `<a href="luchadores.html#${x.k}"><img src="c/c_${x.k}.webp" alt="${x.n}" title="${x.n}" loading="lazy"></a>`).join(''));
