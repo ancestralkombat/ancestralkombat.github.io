@@ -1,0 +1,19 @@
+// ESCENARIO: arma el ring que se pida (0 a 5) con sus piezas, su cielo, su público y su aire, y lo mueve en cada cuadro
+import { THREE, LUZ, C, AMB, Junta, matFijo, matTela, semilla, cielo, cieloTex, lona, follaje, publico } from './piezas.js';
+import { LUGARES } from './rings.js';
+export { AMB, Junta, matFijo };
+const NADA = { niebla: '#5b2378', tinte: '#8d6fd0', sombra: '#5a4594', fuego: '#c05cff', sol: [1.02, .90, 1.08], ls: '#52408c', borde: '#ff3fae', rayo: '#c040ff', bajo: '#2a0a50' }; // la luz cuando manda Zeron
+export async function creaEscenario(esc, cal, id = 0) {
+  semilla(4242 + id * 97); const X = { G: new THREE.Group(), J: new Junta(), T: new Junta(), H: [], cal, fuegos: [], llamas: [], aires: [], pasos: [], puntas: [], mov: [], movil(f) { const j = new Junta(); this.mov.push([j, f]); return j; } }, G = X.G, d = LUGARES[id](X); // primero las piezas; las texturas llegan mientras
+  const [c1, c2] = await Promise.all([cieloTex(d.cielo), cieloTex('vacio')]); cielo(G, c1, c2);
+  const mf = matFijo(), fijo = new THREE.Mesh(X.J.geo(), mf); fijo.matrixAutoUpdate = false; fijo.frustumCulled = false; G.add(fijo); if (X.T.p.length) { const t = new THREE.Mesh(X.T.geo(), matTela()); t.frustumCulled = false; G.add(t); }
+  const mov = X.mov.map(([j, f]) => { const m = new THREE.Mesh(j.geo(), mf); G.add(m); f(0, 0, m); return [m, f]; }); const [som] = lona(G, d.piso), fo = d.hojas ? follaje(G, X.H, cal > 1 ? 2600 : cal ? 1500 : 700, d.hojas()) : null, [ig, euf, nl] = publico(G, d.lug, d.gente, cal), fu = X.fuegos.sort((a, b) => b[3] - a[3]).slice(0, 4), L = d.luz; for (const f of X.fuegos) if (f[4]) X.llamas.push([f[0], f[1] - .15 * f[4], f[2], f[4]]); esc.add(G);
+  const A = { id, g: G, piso: som, rayos: d.rayos, llamas: d.llama ? X.llamas : [], colL: d.llama || ['#ffd060', '#ff4a1a'], petalos: id === 0, euf: 0, animoMeta: 0, animo: 0,
+    detalle(q) { if (fo) fo[0].instanceCount = Math.floor(fo[1] * [.55, 1, 1][q]); ig.instanceCount = Math.floor(nl * [.7, 1, 1][q]); for (const [g, n] of X.aires) g.instanceCount = Math.floor(n * [.5, 1, 1][q]); },
+    ponAnimo(k, ya) { this.animoMeta = k; if (ya) { this.animo = k; this.luz(); } },
+    activa(si) { G.visible = si; if (!si) return; AMB.cerca.value = L.cerca || 12; AMB.lejos.value = L.lejos || 74; for (let i = 0; i < 4; i++) { const f = fu[i]; f ? AMB.fus.value[i].set(f[0], f[1], f[2], f[3]) : AMB.fus.value[i].set(0, -99, 0, 0); } AMB.flash.value = 0; this.luz(); },
+    luz() { const k = this.animo, M = (n, o) => o.copy(C(L[n])).lerp(C(NADA[n]), k), s = [0, 1, 2].map(i => L.sol[i] + (NADA.sol[i] - L.sol[i]) * k); AMB.animo.value = k; M('niebla', AMB.niebla.value); M('tinte', AMB.tinte.value); M('sombra', AMB.sombra.value); M('fuego', AMB.fuego.value); M('bajo', AMB.bajo.value); LUZ.sol.value.setRGB(...s); M('ls', LUZ.sombra.value); LUZ.sombra.value.multiplyScalar(1.28); M('borde', LUZ.borde.value); for (const r of d.rayos) M('rayo', r.material.color); },
+    paso(dt, cam) { AMB.t.value += dt; const t = AMB.t.value; if (Math.abs(this.animo - this.animoMeta) > .002) { this.animo += (this.animoMeta - this.animo) * (1 - Math.exp(-dt * 2.2)); this.luz(); } this.euf = Math.max(0, this.euf - dt * .45); euf.value += (Math.min(1, this.euf) - euf.value) * (1 - Math.exp(-dt * 8)); for (const [m, f] of mov) f(dt, t, m); for (const f of X.pasos) f(dt, this); d.rayos.forEach((r, i) => r.material.opacity = (.09 + .07 * Math.sin(t * .5 + i * 1.7)) * (cam && cam.position.z > 0 ? 1 : .3)); },
+    suelta() { esc.remove(G); const v = new Set(); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !v.has(o.material)) { v.add(o.material); for (const n in o.material.uniforms || {}) { const x = o.material.uniforms[n].value; if (x && x.isCanvasTexture) x.dispose(); } o.material.dispose(); } }); } };
+  A.ponAnimo(0, true); A.activa(true); return A;
+}
