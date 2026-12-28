@@ -2,26 +2,28 @@
 import { SITIO } from './version.js';
 import { Sincro } from './duelo.js';
 const SB = 'https://ojuujfnvxxqivkbzscgc.supabase.co', LLAVE = 'sb_publishable_Elusafh2smQ6NuQuDtUdDQ__ZHnmBmo'; // llave pública: sola no da permiso para nada
-const GUARDO = ['mon', 'tiene', 'yo', 'gano', 'pre', 'mis', 'cofG', 'seg', 'tor', 'torM', 'torD', 'torI']; // lo que viaja con la cuenta
+const GUARDO = ['mon', 'tiene', 'yo', 'gano', 'pre', 'mis', 'cofG', 'seg', 'tor', 'torM', 'torD', 'torI', 'rec']; // lo que viaja con la cuenta
 export const ERR = { apodo: 'El apodo lleva de 3 a 14 letras o números, sin espacios.', clave: 'La contraseña necesita al menos 8 letras o números.', correo: 'Revisa el correo.', apodo_usado: 'Ese apodo ya lo tiene otra persona.', correo_usado: 'Ya hay una cuenta con ese correo.', no: 'El apodo o la contraseña no son correctos.', espera: 'Demasiados intentos. Espera unos minutos.', red: 'No hay conexión. Revisa tu internet.', fallo: 'No se pudo. Prueba otra vez.' };
 export class Red {
   constructor(G, conf, guarda) { this.G = G; this.conf = conf; this.guarda = guarda; this.activa = !!(SITIO || window.KombatApp || window.KombatPC || window.KombatPrueba); this.dentro = !!(this.activa && conf.cta); this.sb = null; }
   async listo() { if (this.sb) return this.sb; if (window.KombatPrueba) return this.sb = window.KombatPrueba(); const { createClient } = await import('./lib/supabase.js'); return this.sb = this.sb || createClient(SB, LLAVE, { auth: { storageKey: 'kombat-cuenta', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }); }
   get apodo() { return this.conf.cta ? this.conf.cta.apodo : ''; }
   async rpc(n, a) { const sb = await this.listo(), { data, error } = await sb.rpc(n, a); if (error) { if (/sin_sesion|JWT|PGRST30/i.test((error.message || '') + (error.code || ''))) this.caduca(); throw error; } return data; }
+  async fn(n, b) { const { data, error } = await (await this.listo()).functions.invoke(n, { body: b }); if (error) throw error; return data; }
   // ---- cuenta
   async cuenta(que, d) {
     try { const sb = await this.listo(), { data, error } = await sb.functions.invoke('cuenta', { body: { que, ...d } }); if (error) return /fetch|relay|network/i.test(error.name + error.message) ? 'red' : 'fallo'; if (data.error) return data.error; if (!data.sesion) return 'fallo'; const r = await sb.auth.setSession(data.sesion); if (r.error) return 'fallo'; await this.trae(true); return null; } catch (e) { return navigator.onLine === false || /fetch/i.test(e.message) ? 'red' : 'fallo'; }
   }
   async trae(nueva) { // junta el progreso del aparato con el de la cuenta
     const p = await this.rpc('mi_perfil'); if (!p) throw new Error('perfil'); const c = this.conf, otra = c.de && c.de !== p.id; c.cta = { id: p.id, apodo: p.apodo };
-    if (p.partida && (otra || nueva || !c.sucio)) { for (const k of GUARDO) if (k in p.partida) c[k] = p.partida[k]; else delete c[k]; c.sucio = 0; } else if (otra) { for (const k of GUARDO) delete c[k]; c.mon = 1000; c.tiene = ['kaito']; c.yo = 'kaito'; c.sucio = 1; } else if (!p.partida) c.sucio = 1;
-    c.de = p.id; this.dentro = true; this.guarda(true); this.G.cambiaCuenta && this.G.cambiaCuenta(); if (c.sucio) this.sube(); this.premia();
+    if (p.partida && (otra || nueva || !c.sucio)) { for (const k of GUARDO) if (k in p.partida) c[k] = p.partida[k]; else delete c[k]; c.sucio = 0; } else if (otra) { for (const k of GUARDO) delete c[k]; c.mon = 1000; c.tiene = ['kaito']; c.yo = 'kaito'; c.sucio = 1; } else if (!p.partida) c.sucio = 1; if (otra) c.pas = []; c.rec = c.rec || [];
+    c.de = p.id; this.dentro = true; this.guarda(true); this.G.cambiaCuenta && this.G.cambiaCuenta(); if (c.sucio) this.sube(); this.premia(); if (this.G.pagos) this.G.pagos.abre(this);
   }
   get porEntrar() { try { return this.activa && !this.dentro && !!localStorage.getItem('kombat-cuenta'); } catch (e) { return false; } } // ya entró en la página: el juego usa esa misma sesión
   async abre() { if (!this.activa || !this.dentro && !this.porEntrar) return; try { await this.trae(!this.dentro); } catch (e) { } } // al abrir el juego; sin internet se juega con lo guardado
   marca() { if (!this.dentro) return; this.conf.sucio = 1; clearTimeout(this.tS); this.tS = setTimeout(() => this.sube(), 2500); }
-  async sube() { if (!this.dentro || this.subiendo) return; this.subiendo = true; const c = this.conf, p = {}; for (const k of GUARDO) if (c[k] !== undefined) p[k] = c[k]; c.sucio = 0; try { await this.rpc('guarda_partida', { p_partida: p, p_cara: c.yo }); } catch (e) { c.sucio = 1; } this.subiendo = false; this.guarda(true); }
+  async sube() { if (!this.dentro || this.subiendo) return; this.subiendo = true; const c = this.conf, p = {}; for (const k of GUARDO) if (c[k] !== undefined) p[k] = c[k]; c.sucio = 0; try { await this.rpc('guarda_partida', { p_partida: p, p_cara: c.yo }); } catch (e) { c.sucio = 1; if (/partida_vieja/.test(e.message || '')) { this.subiendo = false; c.sucio = 0; try { await this.trae(true); } catch (x) { } return; } } this.subiendo = false; this.guarda(true); }
+  async seguro() { clearTimeout(this.tS); for (let i = 0; i < 6; i++) { if (this.subiendo) { await new Promise(r => setTimeout(r, 400)); continue; } this.conf.sucio = 1; await this.sube(); if (!this.conf.sucio) return true; await new Promise(r => setTimeout(r, 900)); } return false; } // true solo si la cuenta ya quedó guardada
   caduca() { if (!this.conf.cta) return; this.conf.cta = null; this.dentro = false; this.guarda(true); }
   async sale() { clearTimeout(this.tS); await this.sube(); try { await (await this.listo()).auth.signOut({ scope: 'local' }); } catch (e) { } this.caduca(); }
   victoria(t) { if (this.dentro) this.rpc('anota_victoria', { p_tipo: t }).catch(() => {}); }
