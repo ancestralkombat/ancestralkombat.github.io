@@ -391,7 +391,10 @@ G.arranca = async () => {
 };
 // ¿salió una versión nueva? Si es obligatoria, el inicio se cambia por el aviso y no se puede seguir sin actualizar
 let vista = 0; G.version = VERSION; G.abrePagina = abrePagina; G.enWeb = enWeb;
-G.busca = async () => { if (!SITIO || performance.now() - vista < 3e5 && vista) return; vista = performance.now(); const n = await revisa(); if (!n) return; if (G.nueva && G.nueva.v === n.v && G.nueva.debe === n.debe) return; G.nueva = n; if (ui.act === 'inicio') ui.ve('inicio'); };
+const LIBRES = /^(inicio|entrar|modo|pers|ring|dif|ajustes|mando|torre|tabla|linea|creditos)$/; let preg = false; // pantallas donde el aviso puede saltar; en plena pelea espera a que termine
+G.salta2 = () => { const n = G.nueva; if (!n || n.luego || G.modo !== 'menu' || ui.act === 'nueva') return; if (ui.act === 'inicio' || ui.act === 'entrar') ui.ve('inicio'); else if (n.debe && LIBRES.test(ui.act || '')) G.irInicio(); };
+G.busca = async ya => { if (!SITIO || preg || !ya && vista && performance.now() - vista < 6e4) return; preg = true; const n = await revisa(); preg = false; vista = n === false ? 0 : performance.now(); if (!n) return; if (!(G.nueva && G.nueva.v === n.v && G.nueva.debe === n.debe)) G.nueva = n; G.salta2(); };
+addEventListener('online', () => G.busca(true)); setInterval(() => { if (!document.hidden) G.busca(); }, 2e4); // apenas vuelve el internet, y luego cada minuto
 G.abreApp = () => { location.href = ABRE_APP; }; const cuenta2 = async () => { const d = await dosJuegos(); if (d === (G.sobra || '')) return; G.sobra = d; if (ui.act === 'inicio' || ui.act === 'nueva') ui.ve('inicio'); }; cuenta2();
 G.busca(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { G.busca(); cuenta2(); } });
 if (SITIO && enWeb() && navigator.serviceWorker && location.href.startsWith(SITIO)) navigator.serviceWorker.register(SITIO + 'sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches || navigator.standalone) setTimeout(() => r.active && r.active.postMessage('todo'), 9000); }).catch(() => {}); // instalado: baja el resto de luchadores para jugar sin internet
