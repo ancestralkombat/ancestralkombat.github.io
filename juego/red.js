@@ -20,6 +20,7 @@ export class Red {
     c.de = p.id; this.dentro = true; this.guarda(true); this.G.cambiaCuenta && this.G.cambiaCuenta(); if (c.sucio) this.sube(); this.premia(); if (this.G.pagos) this.G.pagos.abre(this);
   }
   get verificada() { return !!(this.conf.cta && this.conf.cta.ver); }
+  get sinVer() { return !!(this.dentro && this.conf.cta && this.conf.cta.ver === false); }
   get porEntrar() { try { return this.activa && !this.dentro && !!localStorage.getItem('kombat-cuenta'); } catch (e) { return false; } } // ya entró en la página: el juego usa esa misma sesión
   async abre() { if (!this.activa || !this.dentro && !this.porEntrar) return; try { await this.trae(!this.dentro); } catch (e) { } } // al abrir el juego; sin internet se juega con lo guardado
   marca() { if (!this.dentro) return; this.conf.sucio = 1; clearTimeout(this.tS); this.tS = setTimeout(() => this.sube(), 2500); }
