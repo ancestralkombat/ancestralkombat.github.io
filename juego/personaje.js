@@ -1,5 +1,6 @@
 // PERSONAJE: carga la malla esculpida, le pone material de dibujo animado, contorno y una cara que se dibuja y habla
 import * as THREE from './lib/three.module.min.js';
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(typeof r === 'number' ? r : (r && r[0]) || 0, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this; }; // iPhone con iOS 15 o menos
 
 const b64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
 export const LUZ = { // luz compartida por todos los personajes; cada escenario la cambia
@@ -38,7 +39,7 @@ varying vec4 vT; varying float vM; varying vec3 vN; varying vec3 vV; varying vec
 uniform sampler2D pintura; varying vec2 vP;
 #endif
 void main(){
-  vec3 N = normalize(vN), V = normalize(vV); vec3 c = vT.rgb; float pint = 0.0;
+  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(vV); vec3 c = vT.rgb; float pint = 0.0;
   #ifdef PINTADO
   c = texture2D(pintura, vP).rgb;
   #endif
@@ -77,7 +78,7 @@ void main(){
 const VERT_C = `
 #include <common>
 #include <skinning_pars_vertex>
-attribute vec4 tinte; uniform float grosor; varying vec3 vC;
+attribute vec4 tinte; attribute float mat; uniform float grosor, fondo; varying vec3 vC;
 void main(){
   vC = tinte.rgb;
   #include <beginnormal_vertex>
@@ -87,7 +88,7 @@ void main(){
   #include <skinning_vertex>
   vec4 w = modelMatrix * vec4(transformed, 1.0); vec3 n = normalize(mat3(modelMatrix) * objectNormal);
   float d = clamp(distance(cameraPosition, w.xyz), .8, 14.0);
-  w.xyz += n * grosor * (.35 + d * .17) * smoothstep(.0, .5, tinte.a + .2);
+  w.xyz += n * grosor * (.35 + d * .17) * smoothstep(.0, .5, tinte.a + .2) * (mat > .3 && mat < .5 ? .45 : 1.0) + normalize(w.xyz - cameraPosition) * fondo;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FRAG_C = `uniform float brillo; varying vec3 vC; void main(){ gl_FragColor = vec4(pow(vC, vec3(2.2)) * .06 * brillo + vec3(.006,.003,.012), 1.0);
@@ -234,7 +235,7 @@ export async function cargaMalla(id, avance, sufijo = '') {
   at('position', pos, 3); const n3 = new Int8Array(b64(d.nor)), n4 = new Int8Array(n3.length / 3 * 4); for (let i = 0; i < n3.length / 3; i++) { n4[i * 4] = n3[i * 3]; n4[i * 4 + 1] = n3[i * 3 + 1]; n4[i * 4 + 2] = n3[i * 3 + 2]; }
   if (d.uvp) { at('uvp', new Uint16Array(b64(d.uvp)), 2, true); d.tex = await new THREE.TextureLoader().loadAsync(ruta(d.pintura)); d.tex.anisotropy = 4; }
   if (d.cara) d.carim = await new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = ruta(d.cara.img); });
-  at('normal', n4, 4, true); at('tinte', new Uint8Array(b64(d.col)), 4, true); at('mat', new Float32Array(new Uint8Array(b64(d.mat))), 1);
+  at('normal', n4, 4, true); at('tinte', new Uint8Array(b64(d.col)), 4, true); at('mat', new Float32Array(new Uint8Array(b64(d.mat))).map(x => d.doble ? x / 100 : x), 1);
   const u = new Uint16Array(b64(d.uv)), uv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) uv[i] = u[i] / 65535 * 3 - 1; at('uv', uv, 2);
   at('skinIndex', new Uint8Array(b64(d.si)), 4); at('skinWeight', new Uint8Array(b64(d.sw)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64(d.idx)), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.5); return cache[id] = { d, g };
@@ -247,7 +248,7 @@ export class Figura {
     this.cara = new Cara(id, m.d.cara, m.d.carim); this.raiz.updateMatrixWorld(true); this.esq = new THREE.Skeleton(hs);
     this.u = { ...LUZ, cara: { value: this.cara.tex }, golpe: { value: 0 }, brillo: { value: 1 }, aura: { value: new THREE.Color(1, .6, .2) }, auraN: { value: 0 }, t: { value: 0 } };
     if (m.d.tex) this.u.pintura = { value: m.d.tex };
-    this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: m.d.tex ? { PINTADO: 1 } : {} }); this.matC = new THREE.ShaderMaterial({ vertexShader: VERT_C, fragmentShader: FRAG_C, uniforms: { grosor: { value: .0052 }, brillo: this.u.brillo }, side: THREE.BackSide });
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: m.d.tex ? { PINTADO: 1 } : {}, side: m.d.doble ? THREE.DoubleSide : THREE.FrontSide }); this.matC = new THREE.ShaderMaterial({ vertexShader: VERT_C, fragmentShader: FRAG_C, uniforms: { grosor: { value: .0052 }, fondo: { value: m.d.doble ? .014 : 0 }, brillo: this.u.brillo }, side: THREE.BackSide });
     const cu = new THREE.SkinnedMesh(m.g, this.mat), co = new THREE.SkinnedMesh(m.g, this.matC); cu.castShadow = true; for (const x of [cu, co]) { x.frustumCulled = false; this.raiz.add(x); x.bind(this.esq, new THREE.Matrix4()); }
     this.cuerpo = cu; this.contorno = co; this.alto = m.d.alto; this.esb = m.d.esb; this.telas = m.d.telas; this.cadenas = m.d.cadenas; this.choques = m.d.choques; this.raiz.scale.setScalar(this.alto);
   }

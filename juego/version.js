@@ -1,5 +1,5 @@
 // ANCESTRAL CLASH: versión instalada y la página de donde se baja. Con SITIO vacío (juego dentro de Claude) no se revisa nada: ahí siempre abre la última.
-export const VERSION = '0.39', SITIO = 'https://ancestralkombat.github.io/';
+export const VERSION = '0.40', SITIO = 'https://ancestralkombat.github.io/';
 export const mayor = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 // la app de Google Play: la actualiza la tienda y no lleva pagos de fuera
 export const PLAY = !!(window.KombatApp && window.KombatApp.tienda && window.KombatApp.tienda() === 'play');
