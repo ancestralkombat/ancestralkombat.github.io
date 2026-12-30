@@ -1,7 +1,7 @@
 // ANCESTRAL CLASH: une dibujo, reglas, controles y pantallas
 import * as THREE from './lib/three.module.min.js';
 import { cargaMalla, olvida, Figura, LUZ } from './personaje.js';
-import { Animador, Tela, TELAS } from './anima.js';
+import { Animador, cuelgas } from './anima.js';
 import './estilos.js';
 import { Torre } from './torre.js';
 import { creaEscenario, AMB } from './escenario.js';
@@ -114,7 +114,7 @@ G.calidad = calidad; G.mide = mide; addEventListener('resize', mide); if (window
 
 // ---------- luchador en pantalla
 class Vista {
-  constructor(id, malla) { this.id = id; const f = this.f = new Figura(id, malla); this.a = new Animador(f); this.te = (TELAS[id] || []).map(o => new Tela(esc, f, o)); esc.add(f.raiz); this.r = f.raiz; this.giro = 0; this.d = 1; this.x = 0; this.y = 0; this.z = 0; this.viento = { x: -1.1, z: .1 }; this.ax = 0; this.voz = null; this.gol = 0; this.aura = 0; this.clave = ''; }
+  constructor(id, malla) { this.id = id; const f = this.f = new Figura(id, malla); this.a = new Animador(f); this.te = cuelgas(esc, f, id); esc.add(f.raiz); this.r = f.raiz; this.giro = 0; this.d = 1; this.x = 0; this.y = 0; this.z = 0; this.viento = { x: -1.1, z: .1 }; this.ax = 0; this.voz = null; this.gol = 0; this.aura = 0; this.clave = ''; }
   suelta() { esc.remove(this.r); this.f.cuerpo.material.dispose(); this.f.contorno.material.dispose(); this.f.cara.tex.dispose(); this.f.esq.dispose(); for (const t of [...this.te, ...(this.es ? this.es.l : [])]) { esc.remove(t.m); t.m.geometry.dispose(); t.m.material.dispose(); } }
   ver(v) { this.r.visible = v; this.te.forEach(t => t.m.visible = v); }
   mira(d, ya) { this.d = d; this.a.espejo = d; if (ya) this.giro = d * Math.PI / 2; }

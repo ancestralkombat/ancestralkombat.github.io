@@ -274,7 +274,7 @@ export class Tela {
     this.f = fig; this.o = o; this.n = o.n || 8; this.w = o.w || 1; const n = this.n, w = this.w; this.p = []; this.a = [];
     for (let j = 0; j <= w; j++) { const u = j / w, A = new V3(...o.a).lerp(new V3(...o.b), u); if (fig.esb && o.hueso !== 'cabeza') { A.x *= fig.esb[0]; A.z *= fig.esb[1]; } if (o.curva) A.z -= Math.sin(u * Math.PI) * o.curva; this.a.push(A.sub(fig.bind[o.hueso])); for (let i = 0; i <= n; i++) this.p.push({ p: new V3(), v: new V3(), l: new V3() }); }
     const g = new THREE.BufferGeometry(), N = (n + 1) * (w + 1); this.pos = new Float32Array(N * 3); this.nor = new Float32Array(N * 3); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); const col = new Float32Array(N * 3), A = new THREE.Color(o.color), B = new THREE.Color(o.colorB || o.color), C = new THREE.Color(); const ix = [];
-    for (let j = 0; j <= w; j++) for (let i = 0; i <= n; i++) { C.copy(A).lerp(B, Math.max(0, (i / n - .45) / .55)); C.toArray(col, (j * (n + 1) + i) * 3); if (j < w && i < n) { const q = j * (n + 1) + i; if (o.rota && i > n - 3 && ((j * 7 + i * 3) % 5) < 2) continue; ix.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } }
+    for (let j = 0; j <= w; j++) for (let i = 0; i <= n; i++) { C.copy(A).lerp(B, Math.max(0, (i / n - .45) / .55)); if (o.pliega) C.multiplyScalar(j % 2 ? 1 - o.pliega * Math.min(1, i / n * 2.2) : 1 + o.pliega * .4); C.toArray(col, (j * (n + 1) + i) * 3); if (j < w && i < n) { const q = j * (n + 1) + i; if (o.rota && i > n - 3 && ((j * 7 + i * 3) % 5) < 2) continue; ix.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1); } }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const bo = new Float32Array(N * 2); for (let j = 0; j <= w; j++) for (let i = 0; i <= n; i++) { const q = (j * (n + 1) + i) * 2; bo[q] = j / w * 2 - 1; bo[q + 1] = o.rota ? 0 : i / n; } g.setAttribute('bo', new THREE.BufferAttribute(bo, 2)); g.setIndex(ix); this.g = g;
     this.m = new THREE.Mesh(g, matTela(fig)); this.m.frustumCulled = false; this.m.castShadow = true; escena.add(this.m); this.ini = false; this.t = Math.random() * 9;
   }
@@ -300,6 +300,31 @@ export class Tela {
   }
   reinicia() { this.ini = false; }
 }
+// ---------- CADENAS: huesos con peso para el pelo, las faldas y las telas que son parte del cuerpo
+const nada = { dispose() {} }, cA = new V3(), cB = new V3(), cC = new V3(), cD = new V3(), cE = new V3(), cV = new V3(), qA = new Q(), qB = new Q(), qC = new Q(), qD = new Q();
+export class Cadena {
+  constructor(fig, o) {
+    this.f = fig; this.o = o; this.m = { visible: true, geometry: nada, material: nada }; this.b = o.h.map(n => fig.h[n]); const P = o.h.map(n => fig.bind[n]).concat([new V3(...o.p)]), n = this.b.length;
+    this.d = []; this.l = []; this.p = []; this.a = []; this.q = []; for (let i = 0; i < n; i++) { const v = new V3().subVectors(P[i + 1], P[i]); this.l.push(v.length()); this.d.push(v.normalize()); this.p.push(new V3()); this.a.push(new V3()); this.q.push(new Q()); }
+    this.pad = this.b[0].parent; this.sig = o.s ? fig.h[o.s[0]] : null; this.ini = false; this.t = Math.random() * 9; this.ch = (fig.choques || []).filter(c => (o.c || '').includes(c[0])).map(c => ({ a: fig.h[c[1]], b: fig.h[c[2]], ra: c[3], rb: c[4], pa: new V3(), pb: new V3() })); this.u = new V3();
+  }
+  paso(dt, viento) {
+    dt = Math.min(dt, 1 / 30); if (dt < 1e-5) return; this.t += dt; const o = this.o, n = this.b.length, S = this.f.alto, P = this.p, A = this.a; this.pad.updateWorldMatrix(true, false); const raiz = cA.copy(this.b[0].position).applyMatrix4(this.pad.matrixWorld); this.pad.getWorldQuaternion(qA); qB.copy(qA); if (this.sig) { this.sig.getWorldQuaternion(qC); qB.slerp(qC, o.s[1] * .55); }
+    if (this.ini && raiz.distanceToSquared(this.u) > .5) this.ini = false; this.u.copy(raiz);
+    if (!this.ini) { const h = cB.copy(raiz); for (let i = 0; i < n; i++) { h.addScaledVector(cC.copy(this.d[i]).applyQuaternion(qB), this.l[i] * S); P[i].copy(h); A[i].copy(h); } this.ini = true; }
+    for (const c of this.ch) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
+    const N = 2, h = dt / N, dam = Math.exp(-h * o.a), tope = (o.v || (o.s ? 3 : 4.5)) * h, r1 = Math.sin(this.t * 2.7) * .5 + .5, r2 = Math.sin(this.t * 1.7 + 2);
+    for (let s = 0; s < N; s++) { const cab = cB.copy(raiz); qC.copy(qB);
+      for (let i = 0; i < n; i++) {
+        const dr = cC.copy(this.d[i]).applyQuaternion(qC), L = this.l[i] * S, p = P[i], a = A[i], v = cD.subVectors(p, a).multiplyScalar(dam), vl = v.length(); if (vl > tope) v.multiplyScalar(tope / vl); a.copy(p); p.add(v).addScaledVector(dr, o.k * h * (1 - i / n * .45)); p.y -= o.g * h * h; p.x += viento.x * (.4 + r1 * .9) * h * h; p.z += (viento.z + r2 * .8) * h * h;
+        for (const c of this.ch) { const e = cE.subVectors(c.pb, c.pa), t = Math.max(0, Math.min(1, cV.subVectors(p, c.pa).dot(e) / (e.lengthSq() || 1))), R = (c.ra + (c.rb - c.ra) * t) * S; e.multiplyScalar(t).add(c.pa); cV.subVectors(p, e); const D = cV.length(); if (D < R && D > 1e-4) p.addScaledVector(cV, (R - D) / D); }
+        v.subVectors(p, cab); const w = v.length() || 1; v.multiplyScalar(1 / w); { const cm = o.m ? o.m[i ? 1 : 0] : o.s ? (i ? .86 : .66) : (i ? .74 : .50), co = v.dot(dr); if (co < cm) { cE.copy(v).addScaledVector(dr, -co); const pl = cE.length(); if (pl > 1e-4) v.copy(dr).multiplyScalar(cm).addScaledVector(cE, Math.sqrt(1 - cm * cm) / pl); else v.copy(dr); p.copy(cab).addScaledVector(v, L); } } if (p.y < .02) { p.y = .02; v.subVectors(p, cab).normalize(); } p.copy(cab).addScaledVector(v, L); qD.setFromUnitVectors(dr, v); this.q[i].copy(qD).multiply(qC); qC.copy(this.q[i]); cab.copy(p);
+      } }
+    qC.copy(qA).invert(); for (let i = 0; i < n; i++) { this.b[i].quaternion.copy(qC).multiply(this.q[i]); qC.copy(this.q[i]).invert(); } this.b[0].updateWorldMatrix(false, true);
+  }
+  reinicia() { this.ini = false; }
+}
+export const cuelgas = (esc, f, id) => [...(f.telas || TELAS[id] || []).map(o => new Tela(esc, f, o)), ...(f.cadenas || []).map(o => new Cadena(f, o))];
 import { LUZ } from './personaje.js';
 function matTela(fig) {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LUZ, golpe: fig.u.golpe, brillo: fig.u.brillo }, vertexShader: `attribute vec3 color; attribute vec2 bo; varying vec3 vC, vN; varying vec2 vB; void main(){ vB=bo; vC=color; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
@@ -326,9 +351,9 @@ export const TELAS = {
   nobu: [{ hueso: 'cadera', a: [.012, 1.010, .160], b: [.044, 1.010, .156], n: 7, largo: .30, cinta: .040, color: '#f3f1ea', colorB: '#9fd0f6', r: .17 }, { hueso: 'cadera', a: [.030, 1.008, .158], b: [.060, 1.006, .150], n: 6, largo: .24, cinta: .038, color: '#e6e6ee', colorB: '#9fd0f6', r: .17 }],
   sora: [{ hueso: 'cabeza', a: [.012, 1.722, -.150], b: [.012, 1.690, -.150], n: 8, largo: .50, cinta: .036, color: '#1f9a68', colorB: '#8fe0a8', g: 5, atras: 3 }, { hueso: 'cabeza', a: [-.02, 1.716, -.150], b: [-.02, 1.684, -.150], n: 7, largo: .40, cinta: .034, color: '#188456', colorB: '#8fe0a8', g: 5, atras: 3 }, { hueso: 'cadera', a: [.082, 1.000, .100], b: [.112, 1.000, .070], n: 7, largo: .40, cinta: .050, color: '#1f9a68', colorB: '#f0862a', r: .16 }],
   takeo: [{ hueso: 'cadera', a: [-.050, .975, .118], b: [-.086, .975, .112], n: 7, largo: .44, cinta: .044, color: '#cf3429', colorB: '#8d1f1f', r: .16 }],
-  kaito: [{ hueso: 'cadera', a: [-.110, .985, .158], b: [-.055, .985, .166], n: 7, largo: .52, cinta: .062, color: '#e2571f', colorB: '#f2a032', r: .15 }, { hueso: 'cadera', a: [-.060, .98, .168], b: [-.012, .98, .166], n: 6, largo: .40, cinta: .056, color: '#d44d18', colorB: '#f2a032', r: .15 },
-    { hueso: 'cabeza', a: [.012, 1.715, -.15], b: [.012, 1.685, -.15], n: 8, largo: .56, cinta: .036, color: '#e2571f', colorB: '#f2a032', g: 5, atras: 3 }, { hueso: 'cabeza', a: [-.02, 1.71, -.15], b: [-.02, 1.68, -.15], n: 7, largo: .44, cinta: .034, color: '#d44d18', colorB: '#f2a032', g: 5, atras: 3 }],
-  zeron: [{ hueso: 'pecho', a: [.20, 1.445, -.10], b: [-.20, 1.445, -.10], curva: .06, n: 9, w: 6, largo: 1.22, abre: .9, color: '#1d1430', colorB: '#a3246f', r: .20, atras: 3, picos: .2, det: 1, dam: 5, g: 13 }, { hueso: 'cadera', a: [.055, .97, .160], b: [-.055, .97, .160], n: 6, largo: .60, cinta: .12, color: '#b9246f', colorB: '#4a1550', r: .16 }],
+  kaito: [{ hueso: 'cadera', a: [-.056, 1.046, .150], b: [-.008, 1.046, .160], n: 7, largo: .33, cinta: .050, color: '#d9602f', colorB: '#d9602f', r: .13 }, { hueso: 'cadera', a: [.008, 1.046, .160], b: [.056, 1.046, .150], n: 7, largo: .33, cinta: .050, color: '#cf5426', colorB: '#d9602f', r: .13 },
+    { hueso: 'cabeza', a: [.004, 1.682, -.160], b: [.036, 1.676, -.156], n: 8, largo: .34, cinta: .034, color: '#d9602f', colorB: '#cf5426', g: 6, atras: 3 }, { hueso: 'cabeza', a: [-.036, 1.676, -.156], b: [-.004, 1.682, -.160], n: 8, largo: .30, cinta: .034, color: '#c94e22', colorB: '#d9602f', g: 6, atras: 3 }],
+  zeron: [{ hueso: 'pecho', a: [.20, 1.445, -.10], b: [-.20, 1.445, -.10], curva: .06, n: 9, w: 6, largo: 1.22, abre: .9, color: '#2a1d3e', colorB: '#a3246f', r: .20, atras: 3, picos: .2, det: 1, dam: 5, g: 13, pliega: .34 }, { hueso: 'cadera', a: [.055, .97, .160], b: [-.055, .97, .160], n: 6, largo: .60, cinta: .12, color: '#b9246f', colorB: '#4a1550', r: .16 }],
   mei: [{ hueso: 'cadera', a: [-.066, 1.080, .104], b: [-.030, 1.080, .108], n: 8, largo: .52, cinta: .050, color: '#f2c04a', colorB: '#d8402f', r: .15 }, { hueso: 'cadera', a: [-.046, 1.078, .110], b: [-.014, 1.078, .110], n: 7, largo: .40, cinta: .046, color: '#ffd86a', colorB: '#d8402f', r: .15 }],
   jiro: [-.115, .0, .115].map((x, i) => ({ hueso: 'cadera', a: [x - .019, .995, .176 - Math.abs(x) * .28], b: [x + .019, .995, .176 - Math.abs(x) * .28], n: 6, largo: .25 - (i % 2) * .03, cinta: .044, color: '#fffaf0', colorB: '#efe2c8', r: .17 })),
   rin: [{ hueso: 'pecho', a: [-.090, 1.455, -.106], b: [-.006, 1.440, -.114], n: 10, w: 2, largo: .82, abre: .06, color: '#c4f0cf', colorB: '#35b97a', r: .13, atras: 4.5, g: 8, picos: .12 }, { hueso: 'pecho', a: [-.044, 1.440, -.116], b: [.036, 1.440, -.114], n: 9, w: 2, largo: .62, abre: .06, color: '#a9e6bd', colorB: '#2aa86d', r: .13, atras: 4.5, g: 8, picos: .12 },
