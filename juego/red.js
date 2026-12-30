@@ -12,7 +12,7 @@ export class Red {
   async fn(n, b) { const { data, error } = await (await this.listo()).functions.invoke(n, { body: b }); if (error) throw error; return data; }
   // ---- cuenta
   async cuenta(que, d) {
-    try { const sb = await this.listo(), { data, error } = await sb.functions.invoke('cuenta', { body: { que, ...d } }); if (error) return /fetch|relay|network/i.test(error.name + error.message) ? 'red' : 'fallo'; if (data.error) return data.error; if (data.verifica) return { verifica: true, pista: data.pista }; if (data.ok) return { ok: true }; if (!data.sesion) return 'fallo'; const r = await sb.auth.setSession(data.sesion); if (r.error) return 'fallo'; await this.trae(true); return null; } catch (e) { return navigator.onLine === false || /fetch/i.test(e.message) ? 'red' : 'fallo'; }
+    try { const sb = await this.listo(), { data, error } = await sb.functions.invoke('cuenta', { body: { que, ...d } }); if (error) return /fetch|relay|network/i.test(error.name + error.message) ? 'red' : 'fallo'; if (data.error) return data.error; if (data.verifica) return { verifica: true, pista: data.pista }; if (data.ok) return { ok: true }; if (data.borrada) return { borrada: true }; if (!data.sesion) return 'fallo'; const r = await sb.auth.setSession(data.sesion); if (r.error) return 'fallo'; await this.trae(true); return null; } catch (e) { return navigator.onLine === false || /fetch/i.test(e.message) ? 'red' : 'fallo'; }
   }
   async trae(nueva) { // junta el progreso del aparato con el de la cuenta
     const p = await this.rpc('mi_perfil'); if (!p) throw new Error('perfil'); const c = this.conf, otra = c.de && c.de !== p.id; c.cta = { id: p.id, apodo: p.apodo, ver: !!p.verificado };
@@ -28,6 +28,7 @@ export class Red {
   async seguro() { clearTimeout(this.tS); for (let i = 0; i < 6; i++) { if (this.subiendo) { await new Promise(r => setTimeout(r, 400)); continue; } this.conf.sucio = 1; await this.sube(); if (!this.conf.sucio) return true; await new Promise(r => setTimeout(r, 900)); } return false; } // true solo si la cuenta ya quedó guardada
   caduca() { if (!this.conf.cta) return; this.conf.cta = null; this.dentro = false; this.guarda(true); }
   async sale() { clearTimeout(this.tS); await this.sube(); try { await (await this.listo()).auth.signOut({ scope: 'local' }); } catch (e) { } this.caduca(); }
+  async borra(clave) { const r = await this.cuenta('borrar', { apodo: this.conf.cta.apodo, clave }); if (!r || !r.borrada) return typeof r === 'string' ? r : 'fallo'; clearTimeout(this.tS); try { await (await this.listo()).auth.signOut({ scope: 'local' }); } catch (e) { } for (const k of GUARDO) delete this.conf[k]; Object.assign(this.conf, { mon: 1000, tiene: ['kaito'], yo: 'kaito', rec: [], pas: [], de: null }); this.caduca(); return ''; }
   victoria(t) { if (this.dentro) this.rpc('anota_victoria', { p_tipo: t }).catch(() => {}); }
   async premia() { try { const l = await this.rpc('mis_premios'); if (l && l.length) { this.conf.mon += l.reduce((a, b) => a + b.monedas, 0); this.guarda(); this.G.premioSemana && this.G.premioSemana(l); } } catch (e) { } }
   // ---- salas

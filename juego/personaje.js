@@ -224,6 +224,7 @@ class Cara {
 
 const cache = {};
 export const olvida = id => { const m = cache[id]; if (m) { m.g.dispose(); if (m.d.tex) m.d.tex.dispose(); delete cache[id]; } };
+const ruta = x => x.startsWith('data:') ? x : './datos/' + x;
 export async function cargaMalla(id, avance, sufijo = '') {
   if (cache[id]) return cache[id];
   const r = await fetch(`./datos/${id}${sufijo}.json`); if (!r.ok) throw new Error('No cargó ' + id);
@@ -231,8 +232,8 @@ export async function cargaMalla(id, avance, sufijo = '') {
   const d = JSON.parse(txt), g = new THREE.BufferGeometry(); const at = (n, a, s, nm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, nm));
   const q = new Uint16Array(b64(d.pos)), pos = new Float32Array(q.length); for (let i = 0; i < q.length; i++) pos[i] = d.lo[i % 3] + q[i] / 65535 * d.ext[i % 3];
   at('position', pos, 3); const n3 = new Int8Array(b64(d.nor)), n4 = new Int8Array(n3.length / 3 * 4); for (let i = 0; i < n3.length / 3; i++) { n4[i * 4] = n3[i * 3]; n4[i * 4 + 1] = n3[i * 3 + 1]; n4[i * 4 + 2] = n3[i * 3 + 2]; }
-  if (d.uvp) { at('uvp', new Uint16Array(b64(d.uvp)), 2, true); d.tex = await new THREE.TextureLoader().loadAsync(`./datos/${d.pintura}`); d.tex.anisotropy = 4; }
-  if (d.cara) d.carim = await new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = `./datos/${d.cara.img}`; });
+  if (d.uvp) { at('uvp', new Uint16Array(b64(d.uvp)), 2, true); d.tex = await new THREE.TextureLoader().loadAsync(ruta(d.pintura)); d.tex.anisotropy = 4; }
+  if (d.cara) d.carim = await new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = ruta(d.cara.img); });
   at('normal', n4, 4, true); at('tinte', new Uint8Array(b64(d.col)), 4, true); at('mat', new Float32Array(new Uint8Array(b64(d.mat))), 1);
   const u = new Uint16Array(b64(d.uv)), uv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) uv[i] = u[i] / 65535 * 3 - 1; at('uv', uv, 2);
   at('skinIndex', new Uint8Array(b64(d.si)), 4); at('skinWeight', new Uint8Array(b64(d.sw)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64(d.idx)), 1));
