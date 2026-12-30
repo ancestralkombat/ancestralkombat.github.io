@@ -84,3 +84,32 @@ if ($('#cta')) {
   };
   if (dentro()) perfil(false).catch(e => { if (/JWT|sin_sesion|PGRST30/i.test((e.message || '') + (e.code || ''))) { try { localStorage.removeItem('kombat-cuenta'); } catch (x) { } return forma(false); } C.innerHTML = '<section class="cu"><p>No hay conexión. Revisa tu internet y vuelve a abrir la página.</p></section>'; }); else location.hash === '#olvide' ? ficha('olvido') : forma(location.hash !== '#entrar');
 }
+
+// ---- escribirle al creador
+if ($('#fM')) {
+  const f = $('#fM'), E = f.elements, er = $('.er', f), AV = { nombre: 'Escribe tu nombre o tu apodo.', correo: 'Revisa el correo.', texto: 'Escribe tu mensaje.', edad: 'Esta prueba es para mayores de 18 años. Marca la casilla si los tienes.', espera: 'Ya mandaste varios mensajes. Prueba más tarde.', red: 'No hay conexión. Revisa tu internet.', fallo: 'No se pudo enviar. Prueba otra vez.' }; let tipo = 'probador';
+  $$('.tabs button', f).forEach(b => b.onclick = () => { tipo = b.dataset.t; $$('.tabs button', f).forEach(x => x.setAttribute('aria-pressed', x === b)); const p = tipo === 'probador'; $('#mC').textContent = p ? 'Tu Gmail, el que usas en Play Store' : 'Tu correo, para poder contestarte'; $('#mT').textContent = p ? 'Mensaje, si quieres' : 'Tu mensaje'; er.textContent = ''; });
+  if (location.hash === '#mensaje') $('[data-t=mensaje]', f).click();
+  f.onsubmit = async e => {
+    e.preventDefault(); er.textContent = ''; const d = { tipo, nombre: E.nombre.value.trim(), correo: E.correo.value.trim(), texto: E.texto.value.trim(), edad: E.edad.checked, sitio: E.sitio.value };
+    const m = !d.nombre ? 'nombre' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.correo) ? 'correo' : tipo === 'mensaje' && d.texto.length < 2 ? 'texto' : !d.edad ? 'edad' : ''; if (m) { er.textContent = AV[m]; E[m].focus(); return; }
+    if (tipo === 'probador' && !/@(gmail|googlemail)\.com$/i.test(d.correo) && !f.dataset.va) { f.dataset.va = 1; er.textContent = 'Ese correo no es de Gmail. Tiene que ser el que usas en Play Store. Si es ese, toca Enviar otra vez.'; return; }
+    const b = $('.bt', f); b.disabled = true; b.textContent = 'Enviando…'; let r; try { r = await (await fetch(SB + '/functions/v1/buzon', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: LLAVE }, body: JSON.stringify(d) })).json(); } catch (x) { r = { error: 'red' }; } b.disabled = false; b.textContent = 'Enviar';
+    if (!r.ok) { er.textContent = AV[r.error] || AV.fallo; return; }
+    f.innerHTML = `<h1>¡Ya me llegó!</h1><p>${tipo === 'probador' ? 'Gracias por ayudarme. Cuando la prueba esté lista, te mando el enlace a <b>' + txt(d.correo) + '</b>. Revisa también correo no deseado.' : 'Gracias por escribirme. Te contesto a <b>' + txt(d.correo) + '</b>.'}</p><a class="bt o" href="juego/">Jugar mientras tanto</a>`; f.scrollIntoView({ block: 'center' });
+  };
+}
+// ---- el buzón: solo se abre con la cuenta del creador, y eso lo decide el servidor
+if (dentro() || $('#bz')) (async () => {
+  const B = $('#bz'), D = $('#bzD'), s = (await import('./juego/lib/supabase.js')).createClient(SB, LLAVE, { auth: { storageKey: 'kombat-cuenta', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }), { data: ses } = await s.auth.getSession(), soy = ses.session && (await s.rpc('soy_creador')).data === true;
+  if (!soy) { if (B) { D.textContent = 'Este buzón es privado. Solo lo puede abrir el creador del juego.'; B.innerHTML = `<div class="ir" style="justify-content:flex-start"><a class="bt o" href="cuenta.html">Entrar con mi cuenta</a><a class="bt" href="mensaje.html">Escribirle al creador</a></div>`; } return; }
+  const lee = async () => (await s.rpc('buzon')).data || [], n = $('.barra nav'), sal = $('.bt', n); let l = await lee(); const pon = () => { const k = l.filter(x => !x.leido).length; let a = $('[data-buz]', n); if (!a) { a = document.createElement('a'); a.href = 'buzon.html'; a.dataset.buz = 1; if (B) a.setAttribute('aria-current', 'page'); n.insertBefore(a, sal); } a.textContent = k ? `Buzón (${k})` : 'Buzón'; }; pon(); if (!B) return;
+  let q = 'todos'; const fe = t => new Date(t).toLocaleString('es-DO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const pinta = () => {
+    const pr = l.filter(x => x.tipo === 'probador'), v = q === 'todos' ? l : l.filter(x => x.tipo === q); D.innerHTML = 'Eres el creador de Ancestral Clash.<span class="crea">Creador</span>'; pon();
+    B.innerHTML = `<div class="bzR"><b>${pr.length} de 12 probadores</b><button class="bt o" id="bzC" ${pr.length ? '' : 'disabled'}>Copiar sus correos</button><button class="bt" id="bzA">Buscar nuevos</button></div><div class="filtros">${[['todos', 'Todos'], ['probador', 'Probadores'], ['mensaje', 'Mensajes']].map(([k, t]) => `<button data-q="${k}" aria-pressed="${k === q}">${t}</button>`).join('')}</div>` + (v.map(x => `<article class="msj ${x.leido ? '' : 'nv'}" data-id="${x.id}"><header><b>${txt(x.nombre)}</b><i class="${x.tipo === 'probador' ? '' : 'o'}">${x.tipo === 'probador' ? 'Quiere probar' : 'Mensaje'}</i><time>${fe(x.creado)}</time></header><a href="mailto:${encodeURIComponent(x.correo)}">${txt(x.correo)}</a>${x.texto ? `<p>${txt(x.texto)}</p>` : ''}<div class="ac"><a class="r" href="mailto:${encodeURIComponent(x.correo)}?subject=${encodeURIComponent('Ancestral Clash')}&body=${encodeURIComponent('Hola, ' + x.nombre + ':\n\n')}">Responder</a><button data-h="${x.leido ? 'nuevo' : 'leido'}">${x.leido ? 'Marcar como nuevo' : 'Ya lo leí'}</button><button data-h="borra">Borrar</button></div></article>`).join('') || '<p class="vac">Todavía no hay mensajes aquí.</p>');
+    $$('.filtros button', B).forEach(b => b.onclick = () => { q = b.dataset.q; pinta(); }); $('#bzA').onclick = async () => { l = await lee(); pinta(); };
+    $('#bzC').onclick = async () => { const t = pr.map(x => x.correo).join(', '); try { await navigator.clipboard.writeText(t); $('#bzC').textContent = 'Copiados'; } catch (e) { prompt('Copia los correos:', t); } };
+    $$('.msj button', B).forEach(b => b.onclick = async () => { const id = b.closest('.msj').dataset.id, h = b.dataset.h; if (h === 'borra' && b.textContent !== '¿Seguro?') { b.textContent = '¿Seguro?'; return; } b.disabled = true; const { error } = await s.rpc('buzon_pon', { p_id: id, p_que: h }); if (error) { b.disabled = false; b.textContent = 'No se pudo'; return; } l = await lee(); pinta(); });
+  }; pinta();
+})().catch(() => { if ($('#bzD')) $('#bzD').textContent = 'No se pudo cargar. Revisa tu internet y vuelve a abrir la página.'; });
